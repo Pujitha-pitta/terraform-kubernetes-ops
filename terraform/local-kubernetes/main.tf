@@ -31,6 +31,11 @@ resource "kubernetes_deployment_v1" "app" {
     template {
       metadata {
         labels = local.app_labels
+        annotations = {
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/port"   = "8000"
+          "prometheus.io/path"   = "/metrics"
+        }
       }
 
       spec {
@@ -128,6 +133,22 @@ resource "kubernetes_service_v1" "app" {
       port        = 80
       target_port = 8000
       protocol    = "TCP"
+    }
+  }
+}
+
+resource "kubernetes_pod_disruption_budget_v1" "app" {
+  metadata {
+    name      = "ops-demo"
+    namespace = kubernetes_namespace_v1.app.metadata[0].name
+    labels    = local.app_labels
+  }
+
+  spec {
+    max_unavailable = "1"
+
+    selector {
+      match_labels = local.app_labels
     }
   }
 }
