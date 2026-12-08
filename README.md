@@ -1,10 +1,47 @@
 # Terraform Kubernetes Ops Lab
 
-A local observability lab for learning Terraform and Kubernetes without creating paid AWS resources. It packages a small Python API in Docker, then manages a Kubernetes namespace, Deployment, and ClusterIP Service with Terraform.
+[![CI](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml)
+
+A local observability lab for learning Terraform and Kubernetes without creating paid AWS resources. It packages a small Python API in Docker, then manages a Kubernetes namespace, Deployment, PodDisruptionBudget, and ClusterIP Service with Terraform. The API emits structured JSON logs and Prometheus metrics, so you can practice reading both.
 
 ## Stack
 
-Python · Docker · Docker Desktop Kubernetes · Kubernetes · Terraform
+Python · FastAPI · Prometheus metrics · Docker · Docker Desktop Kubernetes · Kubernetes · Terraform · GitHub Actions
+
+## Repository layout
+
+| Path | What it holds |
+| --- | --- |
+| `app/` | FastAPI service: health, readiness, info, `/metrics`, and a deliberate `/error` endpoint |
+| `tests/` | pytest suite for every endpoint, the metrics output, and the JSON request log |
+| `k8s/` | Plain manifests: namespace, hardened Deployment, Service, PodDisruptionBudget |
+| `terraform/local-kubernetes/` | Terraform for the local cluster (no cloud cost) |
+| `terraform/` | Optional AWS track: VPC, EKS, ECR, CloudWatch dashboard (billable) |
+| `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform |
+
+## Endpoints
+
+| Path | Purpose |
+| --- | --- |
+| `/healthz` | Liveness: the process responds |
+| `/readyz` | Readiness: returns 503 when `APP_READY=false` |
+| `/info` | Service name, version, environment, pod hostname |
+| `/metrics` | Prometheus metrics: `http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`, `app_build_info` |
+| `/error` | Returns 500 on purpose, for practicing log and metric investigation |
+
+Metric labels use the route template, not the raw URL, so random paths can't create unbounded label values. The Deployment carries `prometheus.io/scrape`, `port`, and `path` annotations for annotation-based Prometheus discovery.
+
+## Run the tests
+
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+ruff check .
+pytest
+```
+
+CI runs the same checks on every push and pull request, then builds the image, starts it read-only with all capabilities dropped, and smoke-tests the endpoints. It also checks `terraform fmt` and `terraform validate` for both Terraform directories and validates `k8s/` with kubeconform. Dependabot keeps pip, Docker, GitHub Actions, and Terraform dependencies current.
 
 ## Prerequisites
 
@@ -20,7 +57,7 @@ From the repository root:
 docker compose up --build
 ```
 
-Open `http://localhost:8000/healthz`, `http://localhost:8000/readyz`, and `http://localhost:8000/info`. Stop the app with `Ctrl+C`, then run `docker compose down`.
+Open `http://localhost:8000/healthz`, `http://localhost:8000/readyz`, `http://localhost:8000/info`, and `http://localhost:8000/metrics`. Stop the app with `Ctrl+C`, then run `docker compose down`.
 
 ## Manage the Kubernetes deployment with Terraform
 

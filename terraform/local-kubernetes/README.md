@@ -1,6 +1,6 @@
 # Terraform Local Kubernetes Lab
 
-This configuration uses Terraform to create a namespace, a three-replica app Deployment, and a ClusterIP Service in your local Docker Desktop Kubernetes cluster. It does not call AWS or create billable cloud resources.
+This configuration uses Terraform to create a namespace, a three-replica app Deployment (with Prometheus scrape annotations), a PodDisruptionBudget, and a ClusterIP Service in your local Docker Desktop Kubernetes cluster. It does not call AWS or create billable cloud resources.
 
 ## Before you begin
 
@@ -10,9 +10,9 @@ This configuration uses Terraform to create a namespace, a three-replica app Dep
 
 ## Learn the Terraform workflow
 
-Open Command Prompt and enter this directory:
+Open Command Prompt in the repository root and enter this directory:
 
-    cd /d "%USERPROFILE%\OneDrive\Documents\cloudwatch-eks-terraform-lab\terraform\local-kubernetes"
+    cd terraform\local-kubernetes
 
 Initialize the directory. This downloads the Kubernetes provider; it does not create cluster resources:
 
@@ -27,7 +27,7 @@ Create a proposed change plan:
 
     terraform plan
 
-Read the plan. It should show one namespace, one Deployment, and one Service to be added, in the local docker-desktop cluster. To create them locally, run:
+Read the plan. It should show one namespace, one Deployment, one PodDisruptionBudget, and one Service to be added, in the local docker-desktop cluster. To create them locally, run:
 
     terraform apply
 
@@ -58,7 +58,7 @@ Confirm with yes. Terraform removes only the resources tracked in this local con
 ## What this demonstrates
 
 - Terraform providers, variables, resources, state, plan, apply, and destroy.
-- Kubernetes namespaces, Deployments, Services, probes, resource limits, and desired replica counts.
+- Kubernetes namespaces, Deployments, Services, PodDisruptionBudgets, probes, resource limits, and desired replica counts.
 - Local IaC workflow without AWS usage or cloud charges.
 
 The AWS EKS configuration in the parent terraform directory is a separate optional track. Applying it creates paid AWS resources; use it only after reviewing the current cost estimate.

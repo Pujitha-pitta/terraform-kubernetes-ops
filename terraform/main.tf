@@ -42,19 +42,19 @@ module "eks" {
   control_plane_subnet_ids = module.vpc.private_subnets
 
   enable_cluster_creator_admin_permissions = true
-  enable_irsa                               = true
-  endpoint_private_access                   = true
-  endpoint_public_access                    = true
-  endpoint_public_access_cidrs               = [var.admin_cidr]
-  enabled_log_types                         = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
-  create_cloudwatch_log_group               = true
-  cloudwatch_log_group_retention_in_days     = 7
+  enable_irsa                              = true
+  endpoint_private_access                  = true
+  endpoint_public_access                   = true
+  endpoint_public_access_cidrs             = [var.admin_cidr]
+  enabled_log_types                        = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  create_cloudwatch_log_group              = true
+  cloudwatch_log_group_retention_in_days   = 7
 
   addons = {
-    coredns                    = { most_recent = true }
-    eks-pod-identity-agent     = { most_recent = true }
-    kube-proxy                 = { most_recent = true }
-    vpc-cni                    = { most_recent = true }
+    coredns                         = { most_recent = true }
+    eks-pod-identity-agent          = { most_recent = true }
+    kube-proxy                      = { most_recent = true }
+    vpc-cni                         = { most_recent = true }
     amazon-cloudwatch-observability = { most_recent = true }
   }
 
@@ -92,32 +92,32 @@ resource "aws_cloudwatch_dashboard" "cluster" {
       {
         type = "metric", x = 0, y = 0, width = 12, height = 6,
         properties = {
-          view = "timeSeries", stacked = false, region = var.aws_region,
-          title = "EKS node CPU utilization",
+          view    = "timeSeries", stacked = false, region = var.aws_region,
+          title   = "EKS node CPU utilization",
           metrics = [["ContainerInsights", "node_cpu_utilization", "ClusterName", var.cluster_name]]
         }
       },
       {
         type = "metric", x = 12, y = 0, width = 12, height = 6,
         properties = {
-          view = "timeSeries", stacked = false, region = var.aws_region,
-          title = "EKS node memory utilization",
+          view    = "timeSeries", stacked = false, region = var.aws_region,
+          title   = "EKS node memory utilization",
           metrics = [["ContainerInsights", "node_memory_utilization", "ClusterName", var.cluster_name]]
         }
       },
       {
         type = "metric", x = 0, y = 6, width = 12, height = 6,
         properties = {
-          view = "timeSeries", stacked = false, region = var.aws_region,
-          title = "Running worker nodes",
+          view    = "timeSeries", stacked = false, region = var.aws_region,
+          title   = "Running worker nodes",
           metrics = [["ContainerInsights", "cluster_node_count", "ClusterName", var.cluster_name]]
         }
       },
       {
         type = "metric", x = 12, y = 6, width = 12, height = 6,
         properties = {
-          view = "timeSeries", stacked = false, region = var.aws_region,
-          title = "Failed worker nodes",
+          view    = "timeSeries", stacked = false, region = var.aws_region,
+          title   = "Failed worker nodes",
           metrics = [["ContainerInsights", "cluster_failed_node_count", "ClusterName", var.cluster_name]]
         }
       }
