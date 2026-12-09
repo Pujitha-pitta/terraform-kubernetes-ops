@@ -11,7 +11,10 @@ RUN apt-get update \
 
 WORKDIR /service
 COPY requirements.txt .
+# pip is only needed to install dependencies. Removing it afterwards drops
+# its bundled libraries (urllib3, msgpack, setuptools) from the runtime image.
 RUN python -m pip install --no-cache-dir -r requirements.txt \
+    && python -m pip uninstall -y pip \
     && addgroup --system --gid 10001 app \
     && adduser --system --uid 10001 --ingroup app app
 
