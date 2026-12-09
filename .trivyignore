@@ -1,0 +1,13 @@
+# Accepted Trivy findings. Each entry needs a reason; review them when the
+# AWS track changes. Both apply only to the optional EKS config in terraform/.
+
+# AWS-0040: EKS public API endpoint.
+# Intentional for this lab: the endpoint is restricted to a single admin
+# CIDR (var.admin_cidr, validated as a CIDR, documented as x.x.x.x/32).
+# A private-only endpoint would need a VPN or bastion host.
+AWS-0040
+
+# AWS-0104: unrestricted egress on the EKS node security group.
+# Default of terraform-aws-modules/eks; nodes in private subnets need
+# outbound access through the NAT gateway to pull images and reach AWS APIs.
+AWS-0104
