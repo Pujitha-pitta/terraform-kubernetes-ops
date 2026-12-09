@@ -103,3 +103,51 @@ jobs:
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
             image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ops-observability-demo:ci
+
+  monitoring:
+    name: Monitoring stack smoke test
+    runs-on: ubuntu-latest
+    env:
+      PROMETHEUS_IMAGE: prom/prometheus:v3.16.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate the Prometheus config
+        run: |
+          docker run --rm -v "$PWD/monitoring/prometheus:/cfg:ro" --entrypoint promtool \
+            "$PROMETHEUS_IMAGE" check config /cfg/prometheus.yml
+      - name: Start the app, Prometheus, and Grafana
+        run: docker compose --profile monitoring up -d --build
+      - name: Generate traffic, including deliberate errors
+        run: |
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz >/dev/null && break; sleep 1; done
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8000/info >/dev/null
+            curl -s http://127.0.0.1:8000/error >/dev/null
+          done
+      - name: Prometheus is scraping the app
+        run: |
+          query() {
+            curl -fsS http://127.0.0.1:9090/api/v1/query --data-urlencode "query=$1"
+          }
+          for i in $(seq 1 45); do
+            if query 'up{job="ops-demo"}' | jq -e '.data.result[0].value[1] == "1"' >/dev/null; then
+              echo "ops-demo target is up"; break
+            fi
+            sleep 2
+          done
+          query 'up{job="ops-demo"}' | jq -e '.data.result[0].value[1] == "1"'
+          query 'http_requests_total{route="/error",status_code="500"}' \
+            | jq -e '(.data.result[0].value[1] | tonumber) >= 20'
+      - name: Grafana has the data source and dashboard
+        run: |
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/api/health >/dev/null && break; sleep 2; done
+          curl -fsS -u admin:admin http://127.0.0.1:3000/api/datasources/uid/prometheus/health \
+            | jq -e '.status == "OK"'
+          curl -fsS -u admin:admin http://127.0.0.1:3000/api/dashboards/uid/ops-demo \
+            | jq -e '.dashboard.title == "Ops Demo Service" and (.dashboard.panels | length) == 8'
+      - name: Stack logs
+        if: failure()
+        run: docker compose --profile monitoring logs
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile monitoring down -v

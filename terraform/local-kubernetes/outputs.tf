@@ -20,3 +20,17 @@ output "replicas" {
   description = "Desired pod count."
   value       = var.replicas
 }
+
+output "grafana_admin_password" {
+  description = "Grafana admin password. Show it with: terraform output -raw grafana_admin_password"
+  value       = var.enable_monitoring ? random_password.grafana_admin[0].result : null
+  sensitive   = true
+}
+
+output "monitoring_access" {
+  description = "Port-forward commands for Prometheus and Grafana."
+  value = var.enable_monitoring ? {
+    prometheus = "kubectl -n ${var.monitoring_namespace} port-forward service/prometheus-server 9090:80"
+    grafana    = "kubectl -n ${var.monitoring_namespace} port-forward service/grafana 3000:80"
+  } : null
+}
