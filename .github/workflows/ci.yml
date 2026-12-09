@@ -18,8 +18,8 @@ jobs:
     name: Python lint and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: python
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build image
         run: docker build -t ops-observability-demo:ci .
       - name: Run container with the same hardening as compose.yaml
@@ -63,8 +63,8 @@ jobs:
       matrix:
         dir: [terraform, terraform/local-kubernetes]
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
       - run: terraform fmt -check -recursive -diff
         working-directory: ${{ matrix.dir }}
       - run: terraform init -backend=false -input=false
@@ -76,11 +76,30 @@ jobs:
     name: Kubernetes manifest validation
     runs-on: ubuntu-latest
     env:
-      KUBECONFORM_VERSION: v0.6.7
+      KUBECONFORM_VERSION: v0.8.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install kubeconform
         run: |
           curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
             | tar -xz -C /usr/local/bin kubeconform
       - run: kubeconform -strict -summary k8s/
+
+  security:
+    name: Trivy security scan
+    runs-on: ubuntu-latest
+    env:
+      # Official Trivy container image, pinned to a release.
+      TRIVY_IMAGE: aquasec/trivy:0.77.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan Dockerfile, Kubernetes manifests, and Terraform for misconfigurations
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src "$TRIVY_IMAGE" \
+            config --severity HIGH,CRITICAL --exit-code 1 .
+      - name: Build image
+        run: docker build -t ops-observability-demo:ci .
+      - name: Scan the image for fixable HIGH/CRITICAL vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ops-observability-demo:ci

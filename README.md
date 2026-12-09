@@ -17,7 +17,7 @@ Python · FastAPI · Prometheus metrics · Docker · Docker Desktop Kubernetes �
 | `k8s/` | Plain manifests: namespace, hardened Deployment, Service, PodDisruptionBudget |
 | `terraform/local-kubernetes/` | Terraform for the local cluster (no cloud cost) |
 | `terraform/` | Optional AWS track: VPC, EKS, ECR, CloudWatch dashboard (billable) |
-| `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform |
+| `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform, Trivy security scan |
 
 ## Endpoints
 
@@ -41,7 +41,7 @@ ruff check .
 pytest
 ```
 
-CI runs the same checks on every push and pull request, then builds the image, starts it read-only with all capabilities dropped, and smoke-tests the endpoints. It also checks `terraform fmt` and `terraform validate` for both Terraform directories and validates `k8s/` with kubeconform. Dependabot keeps pip, Docker, GitHub Actions, and Terraform dependencies current.
+CI runs the same checks on every push and pull request, then builds the image, starts it read-only with all capabilities dropped, and smoke-tests the endpoints. It also checks `terraform fmt` and `terraform validate` for both Terraform directories and validates `k8s/` with kubeconform. A Trivy job scans the Dockerfile, manifests, and Terraform for HIGH/CRITICAL misconfigurations and the built image for fixable HIGH/CRITICAL vulnerabilities. Dependabot keeps pip, Docker, GitHub Actions, and Terraform dependencies current.
 
 ## Prerequisites
 
