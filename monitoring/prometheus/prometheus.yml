@@ -1,0 +1,14 @@
+# Prometheus config for the Docker Compose "monitoring" profile.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: ops-demo
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ops-demo:8000"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

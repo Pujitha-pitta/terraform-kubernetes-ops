@@ -27,7 +27,7 @@ Create a proposed change plan:
 
     terraform plan
 
-Read the plan. It should show one namespace, one Deployment, one PodDisruptionBudget, and one Service to be added, in the local docker-desktop cluster. To create them locally, run:
+Read the plan. For the app it should show one namespace, one Deployment, one PodDisruptionBudget, and one Service to be added, in the local docker-desktop cluster. With monitoring enabled (the default) it also adds a monitoring namespace, Prometheus and Grafana Helm releases, a dashboard ConfigMap, and a generated Grafana password. To create them locally, run:
 
     terraform apply
 
@@ -42,6 +42,24 @@ Access the app from another Command Prompt:
     kubectl port-forward service/ops-demo 8000:80 -n ops-demo-terraform
 
 Open http://localhost:8000/healthz. Keep the port-forward window open while using the local app.
+
+## Monitoring with Prometheus and Grafana
+
+monitoring.tf installs the Prometheus and Grafana Helm charts into the monitoring namespace. Prometheus finds the app pods through the prometheus.io/scrape annotations on the Deployment, and Grafana loads the same Ops Demo Service dashboard as the Docker Compose stack (monitoring/grafana/dashboards/ops-demo.json). Set enable_monitoring = false to skip it.
+
+Check the pods:
+
+    kubectl get pods -n monitoring
+
+Open Grafana from another Command Prompt:
+
+    kubectl port-forward service/grafana 3000:80 -n monitoring
+
+Visit http://localhost:3000 and sign in as admin. Show the generated password with:
+
+    terraform output -raw grafana_admin_password
+
+Open Prometheus the same way with kubectl port-forward service/prometheus-server 9090:80 -n monitoring, then check Status > Targets: the three ops-demo pods should be listed as up. Generate traffic through the app port-forward (including a few requests to /error) and watch the dashboard update.
 
 ## Experiment with desired state
 
@@ -59,6 +77,7 @@ Confirm with yes. Terraform removes only the resources tracked in this local con
 
 - Terraform providers, variables, resources, state, plan, apply, and destroy.
 - Kubernetes namespaces, Deployments, Services, PodDisruptionBudgets, probes, resource limits, and desired replica counts.
+- Helm releases managed by Terraform, and Prometheus pod discovery through annotations.
 - Local IaC workflow without AWS usage or cloud charges.
 
 The AWS EKS configuration in the parent terraform directory is a separate optional track. Applying it creates paid AWS resources; use it only after reviewing the current cost estimate.

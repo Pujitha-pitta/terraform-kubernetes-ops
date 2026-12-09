@@ -26,3 +26,15 @@ variable "image" {
   type        = string
   default     = "ops-observability-demo:local"
 }
+
+variable "enable_monitoring" {
+  description = "Install Prometheus and Grafana into the cluster with Helm."
+  type        = bool
+  default     = true
+}
+
+variable "monitoring_namespace" {
+  description = "Namespace for the Prometheus and Grafana releases."
+  type        = string
+  default     = "monitoring"
+}

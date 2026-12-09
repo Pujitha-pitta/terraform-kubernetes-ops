@@ -6,7 +6,7 @@ A local observability lab for learning Terraform and Kubernetes without creating
 
 ## Stack
 
-Python · FastAPI · Prometheus metrics · Docker · Docker Desktop Kubernetes · Kubernetes · Terraform · GitHub Actions
+Python · FastAPI · Prometheus · Grafana · Helm · Docker · Docker Desktop Kubernetes · Kubernetes · Terraform · GitHub Actions
 
 ## Repository layout
 
@@ -17,7 +17,8 @@ Python · FastAPI · Prometheus metrics · Docker · Docker Desktop Kubernetes �
 | `k8s/` | Plain manifests: namespace, hardened Deployment, Service, PodDisruptionBudget |
 | `terraform/local-kubernetes/` | Terraform for the local cluster (no cloud cost) |
 | `terraform/` | Optional AWS track: VPC, EKS, ECR, CloudWatch dashboard (billable) |
-| `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform, Trivy security scan |
+| `monitoring/` | Prometheus scrape config and the Grafana data source and dashboard, shared by Compose and Terraform |
+| `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform, Trivy security scan, monitoring stack smoke test |
 
 ## Endpoints
 
@@ -58,6 +59,31 @@ docker compose up --build
 ```
 
 Open `http://localhost:8000/healthz`, `http://localhost:8000/readyz`, `http://localhost:8000/info`, and `http://localhost:8000/metrics`. Stop the app with `Ctrl+C`, then run `docker compose down`.
+
+## Monitoring with Prometheus and Grafana
+
+**Prometheus** scrapes the app's `/metrics` endpoint every 15 seconds and stores the values over time. **Grafana** reads from Prometheus and draws the **Ops Demo Service** dashboard:
+
+| Panel | What it tells you |
+| --- | --- |
+| Instances reporting | How many app instances Prometheus can see |
+| Requests / sec, Request rate by route | Traffic, overall and per endpoint |
+| Error rate (5xx), Responses by status code | How many requests fail |
+| p95 latency, Latency percentiles | How slow the slowest requests are |
+| Requests in progress | Requests being handled right now |
+
+Start the app with the monitoring stack:
+
+```cmd
+docker compose --profile monitoring up --build
+```
+
+- Grafana: `http://localhost:3000`. The dashboard opens as the home page; anonymous visitors can view it. Sign in as `admin` / `admin` to edit (Grafana asks you to change the password, or set `GRAFANA_ADMIN_PASSWORD` before starting).
+- Prometheus: `http://localhost:9090`. Try the query `sum by (route) (rate(http_requests_total[1m]))`.
+
+Both ports bind to `127.0.0.1` only. To see the panels react, open `http://localhost:8000/error` a few times and watch the error rate climb. Stop everything with `docker compose --profile monitoring down` (add `-v` to delete the stored metrics).
+
+The Terraform configuration installs the same stack into the local cluster with Helm; see [terraform/local-kubernetes/README.md](terraform/local-kubernetes/README.md#monitoring-with-prometheus-and-grafana).
 
 ## Manage the Kubernetes deployment with Terraform
 

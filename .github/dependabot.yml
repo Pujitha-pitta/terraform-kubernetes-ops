@@ -18,3 +18,7 @@ updates:
       - /terraform/local-kubernetes
     schedule:
       interval: monthly
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
