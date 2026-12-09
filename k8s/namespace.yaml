@@ -3,4 +3,4 @@ kind: Namespace
 metadata:
   name: ops-demo
   labels:
-    app.kubernetes.io/part-of: terraform-kubernetes-ops-lab
+    app.kubernetes.io/part-of: terraform-kubernetes-ops

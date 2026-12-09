@@ -1,8 +1,8 @@
-# Terraform Kubernetes Ops Lab
+# Terraform Kubernetes Ops
 
-[![CI](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/Pujitha-pitta/terraform-kubernetes-ops/actions/workflows/ci.yml/badge.svg)](https://github.com/Pujitha-pitta/terraform-kubernetes-ops/actions/workflows/ci.yml)
 
-**Project page:** https://pujitha-pitta.github.io/terraform-kubernetes-ops-lab/
+**Project page:** https://pujitha-pitta.github.io/terraform-kubernetes-ops/
 
 A local observability lab for learning Terraform and Kubernetes without creating paid AWS resources. It packages a small Python API in Docker, then manages a Kubernetes namespace, Deployment, PodDisruptionBudget, and ClusterIP Service with Terraform. The API emits structured JSON logs and Prometheus metrics, so you can practice reading both.
 
