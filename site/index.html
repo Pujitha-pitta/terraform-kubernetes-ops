@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terraform Kubernetes Ops Lab</title>
+  <meta name="description" content="A FastAPI service with Prometheus metrics and a Grafana dashboard, deployed to Kubernetes with Terraform and Helm, checked by CI on every change.">
+  <meta property="og:title" content="Terraform Kubernetes Ops Lab">
+  <meta property="og:description" content="FastAPI, Prometheus, Grafana, Docker, Kubernetes, Terraform, Helm and GitHub Actions in one hands-on observability lab.">
+  <meta property="og:image" content="assets/grafana-dashboard.png">
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b21;
+      --line: #2a2f38;
+      --text: #e6e8eb;
+      --muted: #9aa3ae;
+      --accent: #f5a524;
+      --ok: #5fb760;
+      --link: #6cb6ff;
+      --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--link); }
+    a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+    td code { white-space: nowrap; }
+    header { padding: 72px 0 40px; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      letter-spacing: .04em;
+      margin: 0 0 12px;
+    }
+    h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -.02em; }
+    .lede { font-size: 19px; color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      background: var(--panel);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #1a1205; }
+    .btn:hover { filter: brightness(1.12); }
+    .badge { height: 20px; vertical-align: middle; }
+    figure { margin: 0 0 16px; }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; }
+    section { padding: 48px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.01em; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+      font-size: 15px;
+    }
+    .node {
+      flex: 1 1 150px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .node b { display: block; margin-bottom: 2px; }
+    .node span { color: var(--muted); font-size: 14px; }
+    .arrow { align-self: center; color: var(--accent); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    code, pre { font-family: var(--mono); font-size: 14px; }
+    td code { color: var(--accent); }
+    pre {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      margin: 0 0 12px;
+    }
+    .checks { list-style: none; padding: 0; margin: 0; columns: 2 260px; }
+    .checks li { padding: 6px 0 6px 26px; position: relative; break-inside: avoid; }
+    .checks li::before { content: "\2713"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+    .stack { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .stack li {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    footer { padding: 32px 0 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+    @media (max-width: 640px) { .arrow { display: none; } header { padding-top: 48px; } }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <p class="eyebrow">DEVOPS · OBSERVABILITY · INFRASTRUCTURE AS CODE</p>
+    <h1>Terraform Kubernetes Ops Lab</h1>
+    <p class="lede">A small FastAPI service, instrumented with Prometheus metrics and a Grafana dashboard, deployed to Kubernetes with Terraform and Helm. Every change is linted, tested, security-scanned and smoke-tested by CI before it can reach <code>main</code>.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab">View the code on GitHub</a>
+      <a class="btn" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab#monitoring-with-prometheus-and-grafana">Run it locally</a>
+      <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml"><img class="badge" src="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <figure>
+        <img src="assets/grafana-dashboard.png" width="1600" height="830" alt="Grafana dashboard 'Ops Demo Service' showing 1 instance reporting, 4.6 requests per second, a 4.5% error rate highlighted in orange, 4.75 ms p95 latency, request rate by route, responses by status code, latency percentiles, and requests in progress.">
+        <figcaption>The Ops Demo Service dashboard in Grafana during a traffic test. Deliberate calls to <code>/error</code> push the 5xx error rate to 4.5%, and the panel turns orange.</figcaption>
+      </figure>
+    </div>
+
+    <section class="wrap" aria-labelledby="how">
+      <h2 id="how">How it fits together</h2>
+      <p class="sub">The same dashboard and scrape setup run in two places: Docker Compose on a laptop, and a local Kubernetes cluster managed by Terraform.</p>
+      <div class="flow">
+        <div class="node"><b>FastAPI app</b><span>JSON logs, <code>/metrics</code>, health and readiness probes</span></div>
+        <div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>Prometheus</b><span>Scrapes every 15s; finds pods by annotation</span></div>
+        <div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>Grafana</b><span>Provisioned data source and dashboard</span></div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="node"><b>Docker Compose</b><span><code>--profile monitoring</code> starts all three</span></div>
+        <div class="node"><b>Terraform + Helm</b><span>Namespace, Deployment, Service, PDB, Prometheus and Grafana charts</span></div>
+        <div class="node"><b>GitHub Actions</b><span>Seven required checks guard every pull request</span></div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="what">
+      <h2 id="what">What it demonstrates</h2>
+      <p class="sub">Each piece is small enough to read in one sitting, and each is checked automatically.</p>
+      <div class="grid">
+        <div class="card"><h3>Observability</h3><p>Request counters, latency histograms and an in-progress gauge, labelled by route template so random URLs can't explode metric cardinality.</p></div>
+        <div class="card"><h3>Infrastructure as code</h3><p>Terraform manages the Kubernetes resources and Helm releases, with pinned provider and chart versions and a committed lock file.</p></div>
+        <div class="card"><h3>Hardened containers</h3><p>Non-root user, read-only filesystem, all Linux capabilities dropped, no pip in the runtime image, and patched OS packages.</p></div>
+        <div class="card"><h3>Reliability</h3><p>Liveness and readiness probes, three replicas, resource limits, and a PodDisruptionBudget so updates never take the service fully down.</p></div>
+        <div class="card"><h3>Security scanning</h3><p>Trivy scans the Terraform, Kubernetes and Docker configuration and the built image for high and critical vulnerabilities.</p></div>
+        <div class="card"><h3>Maintenance</h3><p>Dependabot keeps Python, Docker, Compose, Actions and Terraform dependencies current; branch protection requires green CI.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="ci">
+      <h2 id="ci">What CI checks on every pull request</h2>
+      <p class="sub">A change cannot be merged into <code>main</code> until these pass.</p>
+      <ul class="checks">
+        <li>Ruff lint and 11 pytest tests</li>
+        <li>Docker build, then a smoke test of the hardened container</li>
+        <li><code>terraform fmt</code> and <code>validate</code> for both Terraform tracks</li>
+        <li>Kubernetes manifests validated with kubeconform</li>
+        <li>Trivy configuration and image vulnerability scans</li>
+        <li>Full monitoring stack: Prometheus scrapes the app, Grafana loads the dashboard</li>
+      </ul>
+    </section>
+
+    <section class="wrap" aria-labelledby="endpoints">
+      <h2 id="endpoints">API endpoints</h2>
+      <p class="sub">The service is deliberately simple, so the focus stays on running and observing it.</p>
+      <table>
+        <thead><tr><th scope="col">Path</th><th scope="col">Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>/healthz</code></td><td>Liveness: the process responds</td></tr>
+          <tr><td><code>/readyz</code></td><td>Readiness: returns 503 when <code>APP_READY=false</code></td></tr>
+          <tr><td><code>/info</code></td><td>Service name, version, environment and pod hostname</td></tr>
+          <tr><td><code>/metrics</code></td><td>Prometheus metrics</td></tr>
+          <tr><td><code>/error</code></td><td>Returns 500 on purpose, for practising incident investigation</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="wrap" aria-labelledby="try">
+      <h2 id="try">Try it yourself</h2>
+      <p class="sub">Needs Docker Desktop. Grafana opens on <code>localhost:3000</code> and Prometheus on <code>localhost:9090</code>.</p>
+      <pre><code>git clone https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab.git
+cd terraform-kubernetes-ops-lab
+docker compose --profile monitoring up --build</code></pre>
+      <p class="sub">For the Kubernetes version, enable Kubernetes in Docker Desktop and run <code>terraform apply</code> in <code>terraform/local-kubernetes</code>.</p>
+    </section>
+
+    <section class="wrap" aria-labelledby="stack">
+      <h2 id="stack">Stack</h2>
+      <ul class="stack">
+        <li>Python</li><li>FastAPI</li><li>Prometheus</li><li>Grafana</li><li>Docker</li><li>Kubernetes</li><li>Terraform</li><li>Helm</li><li>GitHub Actions</li><li>Trivy</li><li>Dependabot</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    Built by <a href="https://github.com/Pujitha-pitta">Pujitha</a> · <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab">Source on GitHub</a>
+  </footer>
+</body>
+</html>
