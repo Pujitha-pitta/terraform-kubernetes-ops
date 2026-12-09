@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml)
 
+**Project page:** https://pujitha-pitta.github.io/terraform-kubernetes-ops-lab/
+
 A local observability lab for learning Terraform and Kubernetes without creating paid AWS resources. It packages a small Python API in Docker, then manages a Kubernetes namespace, Deployment, PodDisruptionBudget, and ClusterIP Service with Terraform. The API emits structured JSON logs and Prometheus metrics, so you can practice reading both.
 
 ## Stack
@@ -18,6 +20,7 @@ Python · FastAPI · Prometheus · Grafana · Helm · Docker · Docker Desktop K
 | `terraform/local-kubernetes/` | Terraform for the local cluster (no cloud cost) |
 | `terraform/` | Optional AWS track: VPC, EKS, ECR, CloudWatch dashboard (billable) |
 | `monitoring/` | Prometheus scrape config and the Grafana data source and dashboard, shared by Compose and Terraform |
+| `site/` | GitHub Pages project page, deployed by `.github/workflows/pages.yml` |
 | `.github/workflows/ci.yml` | CI: lint, tests, Docker build + smoke test, Terraform fmt/validate, kubeconform, Trivy security scan, monitoring stack smoke test |
 
 ## Endpoints
@@ -61,6 +64,8 @@ docker compose up --build
 Open `http://localhost:8000/healthz`, `http://localhost:8000/readyz`, `http://localhost:8000/info`, and `http://localhost:8000/metrics`. Stop the app with `Ctrl+C`, then run `docker compose down`.
 
 ## Monitoring with Prometheus and Grafana
+
+![Grafana dashboard for the ops demo service during a traffic test](site/assets/grafana-dashboard.png)
 
 **Prometheus** scrapes the app's `/metrics` endpoint every 15 seconds and stores the values over time. **Grafana** reads from Prometheus and draws the **Ops Demo Service** dashboard:
 
