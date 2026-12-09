@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Terraform Kubernetes Ops Lab</title>
+  <title>Terraform Kubernetes Ops</title>
   <meta name="description" content="A FastAPI service with Prometheus metrics and a Grafana dashboard, deployed to Kubernetes with Terraform and Helm, checked by CI on every change.">
-  <meta property="og:title" content="Terraform Kubernetes Ops Lab">
+  <meta property="og:title" content="Terraform Kubernetes Ops">
   <meta property="og:description" content="FastAPI, Prometheus, Grafana, Docker, Kubernetes, Terraform, Helm and GitHub Actions in one hands-on observability lab.">
   <meta property="og:image" content="assets/grafana-dashboard.png">
   <style>
@@ -120,22 +120,79 @@
     }
     footer { padding: 32px 0 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
     @media (max-width: 640px) { .arrow { display: none; } header { padding-top: 48px; } }
+
+    /* Recorded-metrics charts. Series colours are the dark-mode categorical
+       palette in fixed order, validated against the --panel surface. */
+    :root {
+      --s1: #338ced; --s2: #e76624; --s3: #00a888;
+      --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
+    }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+    .tile .k { color: var(--muted); font-size: 14px; margin: 0; }
+    .tile .v { font-size: 30px; font-weight: 700; margin: 2px 0 0; letter-spacing: -.01em; }
+    .tile .v small { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+    .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 12px; min-width: 0; }
+    .chart h3 { margin: 0; font-size: 16px; }
+    .chart .note { margin: 2px 0 10px; color: var(--muted); font-size: 13px; }
+    .plot { position: relative; outline: none; border-radius: 6px; }
+    .plot:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+    .plot svg { display: block; width: 100%; overflow: visible; }
+    .plot text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .tip {
+      position: absolute; top: 0; pointer-events: none; z-index: 2;
+      background: #0b0d10; border: 1px solid var(--line); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; line-height: 1.5; white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+    }
+    .tip b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+    .tip .row { display: flex; align-items: center; gap: 8px; }
+    .tip .row span:last-child { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+    .sw { display: inline-block; width: 12px; height: 3px; border-radius: 2px; flex: none; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+    .legend li { display: flex; align-items: center; gap: 6px; }
+    .chart details { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    .chart summary { cursor: pointer; }
+    .chart details table { font-size: 13px; margin-top: 6px; }
+    .chart details td, .chart details th { padding: 4px 8px; font-variant-numeric: tabular-nums; }
+    .table-scroll { max-height: 240px; overflow: auto; }
   </style>
 </head>
 <body>
   <header class="wrap">
     <p class="eyebrow">DEVOPS · OBSERVABILITY · INFRASTRUCTURE AS CODE</p>
-    <h1>Terraform Kubernetes Ops Lab</h1>
+    <h1>Terraform Kubernetes Ops</h1>
     <p class="lede">A small FastAPI service, instrumented with Prometheus metrics and a Grafana dashboard, deployed to Kubernetes with Terraform and Helm. Every change is linted, tested, security-scanned and smoke-tested by CI before it can reach <code>main</code>.</p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab">View the code on GitHub</a>
-      <a class="btn" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab#monitoring-with-prometheus-and-grafana">Run it locally</a>
-      <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml"><img class="badge" src="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+      <a class="btn primary" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops">View the code on GitHub</a>
+      <a class="btn" href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops#monitoring-with-prometheus-and-grafana">Run it locally</a>
+      <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops/actions/workflows/ci.yml"><img class="badge" src="https://github.com/Pujitha-pitta/terraform-kubernetes-ops/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
     </div>
   </header>
 
   <main>
+    <section class="wrap" aria-labelledby="recorded" style="border-top:0;padding-top:8px">
+      <h2 id="recorded">Recorded metrics from a traffic test</h2>
+      <p class="sub">Real data exported from Prometheus: a seven-minute window around two minutes of mixed traffic against the app, including deliberate <code>/error</code> calls and requests to unknown paths. Hover or focus a chart and use the arrow keys to read exact values. Prometheus and Grafana run on the machine hosting the app, so this page shows a recording rather than a live feed.</p>
+      <div class="tiles">
+        <div class="tile"><p class="k">Requests served</p><p class="v">1,135</p></div>
+        <div class="tile"><p class="k">Server errors (5xx)</p><p class="v">50<small>4.4% of requests</small></p></div>
+        <div class="tile"><p class="k">Not found (404)</p><p class="v">65<small>unknown paths</small></p></div>
+        <div class="tile"><p class="k">p95 latency</p><p class="v">4.75<small>ms</small></p></div>
+      </div>
+      <div class="charts">
+        <figure class="chart" id="c-route"><h3>Request rate by route</h3><p class="note">Requests per second, 1-minute rate</p><div class="plot"></div></figure>
+        <figure class="chart" id="c-status"><h3>Responses by status code</h3><p class="note">Requests per second, 1-minute rate</p><div class="plot"></div></figure>
+        <figure class="chart" id="c-latency"><h3>Latency percentiles</h3><p class="note">Milliseconds, from the request duration histogram</p><div class="plot"></div></figure>
+        <figure class="chart" id="c-error"><h3>Server error share</h3><p class="note">5xx responses as a percentage of all requests, 1-minute rate. The early spike is the first few seconds of traffic, when the window held only a handful of requests.</p><div class="plot"></div></figure>
+      </div>
+      <p class="sub charts-status" role="status" style="margin:12px 0 0"></p>
+    </section>
+
     <div class="wrap">
+      <h2 style="margin-top:8px">The same data in Grafana</h2>
+      <p class="sub">The dashboard ships with the project and is provisioned automatically for both Docker Compose and Kubernetes.</p>
       <figure>
         <img src="assets/grafana-dashboard.png" width="1600" height="830" alt="Grafana dashboard 'Ops Demo Service' showing 1 instance reporting, 4.6 requests per second, a 4.5% error rate highlighted in orange, 4.75 ms p95 latency, request rate by route, responses by status code, latency percentiles, and requests in progress.">
         <figcaption>The Ops Demo Service dashboard in Grafana during a traffic test. Deliberate calls to <code>/error</code> push the 5xx error rate to 4.5%, and the panel turns orange.</figcaption>
@@ -203,8 +260,8 @@
     <section class="wrap" aria-labelledby="try">
       <h2 id="try">Try it yourself</h2>
       <p class="sub">Needs Docker Desktop. Grafana opens on <code>localhost:3000</code> and Prometheus on <code>localhost:9090</code>.</p>
-      <pre><code>git clone https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab.git
-cd terraform-kubernetes-ops-lab
+      <pre><code>git clone https://github.com/Pujitha-pitta/terraform-kubernetes-ops.git
+cd terraform-kubernetes-ops
 docker compose --profile monitoring up --build</code></pre>
       <p class="sub">For the Kubernetes version, enable Kubernetes in Docker Desktop and run <code>terraform apply</code> in <code>terraform/local-kubernetes</code>.</p>
     </section>
@@ -218,7 +275,201 @@ docker compose --profile monitoring up --build</code></pre>
   </main>
 
   <footer class="wrap">
-    Built by <a href="https://github.com/Pujitha-pitta">Pujitha</a> · <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops-lab">Source on GitHub</a>
+    Built by <a href="https://github.com/Pujitha-pitta">Pujitha</a> · <a href="https://github.com/Pujitha-pitta/terraform-kubernetes-ops">Source on GitHub</a>
   </footer>
+  <script type="application/json" id="metrics-data">{"start":1796829300,"step":10,"points":43,"series":{"by_route":{"/":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0.6347,0.9014,1.168,1.399,1.5556,1.4889,1.4444,1.4444,1.4444,1.4667,1.4667,1.5111,1.1556,1.1556,0.6667,0.1333,0.1333,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"/error":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0667,0.1939,0.2,0.309,0.3778,0.3778,0.3555,0.3778,0.3778,0.3555,0.3778,0.3778,0.3778,0.2889,0.2889,0.1556,0.0222,0.0222,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"/healthz":[0.0444,0.0444,0.0444,0.0444,0.0444,0.0444,0.0667,0.0667,0.0444,0.0444,0.0444,0.0444,0.0667,0.0667,0.0444,0.0444,0.0444,0.2444,0.8,0.8,1.3111,1.6,1.6,1.5555,1.5111,1.5111,1.4889,1.4889,1.4889,1.5556,1.2,1.2,0.7111,0.1778,0.1778,0.0667,0.0444,0.0444,0.0444,0.0444,0.0444,0.0667,0.0444],"/info":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1.2693,1.8027,2.3359,2.798,3.1112,2.9999,2.8889,2.8889,2.8666,2.9111,2.9111,3.0,2.3333,2.3333,1.3333,0.2889,0.2889,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"/readyz":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,0.6347,0.9014,1.168,1.399,1.5556,1.4889,1.4444,1.4444,1.4444,1.4667,1.4667,1.5111,1.1556,1.1556,0.6667,0.1333,0.1333,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"unmatched":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0667,0.2296,0.2444,0.4075,0.5116,0.5333,0.5111,0.4889,0.4889,0.4667,0.4889,0.4889,0.4889,0.4,0.4,0.2222,0.0667,0.0667,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"by_status":{"200":[0.0444,0.0444,0.0444,0.0444,0.0444,0.0444,0.0667,0.0667,0.0444,0.0444,0.0444,0.0444,0.0667,0.0667,0.0444,0.0444,0.0444,0.2444,3.3387,4.4054,5.983,7.196,7.8224,7.5332,7.2889,7.2889,7.2443,7.3333,7.3333,7.5778,5.8444,5.8444,3.3778,0.7333,0.7333,0.0667,0.0444,0.0444,0.0444,0.0444,0.0444,0.0667,0.0444],"404":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0667,0.2296,0.2444,0.4075,0.5116,0.5333,0.5111,0.4889,0.4889,0.4667,0.4889,0.4889,0.4889,0.4,0.4,0.2222,0.0667,0.0667,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"500":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0667,0.1939,0.2,0.309,0.3778,0.3778,0.3555,0.3778,0.3778,0.3555,0.3778,0.3778,0.3778,0.2889,0.2889,0.1556,0.0222,0.0222,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"latency_ms":{"p50":[2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5],"p95":[4.8,4.8,4.7,4.8,4.8,4.8,4.8,4.8,4.8,4.7,4.7,4.7,4.7,4.7,4.8,4.8,4.8,4.7,4.7,4.7,4.7,4.7,4.7,4.8,4.7,4.7,4.7,4.7,4.7,4.7,4.7,4.7,4.8,4.8,4.8,4.8,4.8,4.8,4.8,4.8,4.8,4.8,4.8],"p99":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,4.9,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0]},"error_pct":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,17.6471,5.1543,4.1239,4.613,4.6725,4.3257,4.2328,4.6322,4.6322,4.4077,4.607,4.607,4.4737,4.4218,4.4218,4.142,2.7027,2.7027,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}</script>
+  <script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("metrics-data").textContent);
+  var css = getComputedStyle(document.documentElement);
+  var PALETTE = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6"].map(function (v) { return css.getPropertyValue(v).trim(); });
+  var TEXT = css.getPropertyValue("--text").trim();
+  var MUTED = css.getPropertyValue("--muted").trim();
+  var LINE = css.getPropertyValue("--line").trim();
+  var SURFACE = css.getPropertyValue("--panel").trim();
+  var NS = "http://www.w3.org/2000/svg";
+  var N = data.points;
+
+  function clock(i) {
+    var s = i * data.step;
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function niceMax(max) {
+    if (!(max > 0)) return 1;
+    var rough = max / 4, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    var step = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= rough; });
+    return step * 4;
+  }
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // Colour follows the entity: each chart lists its series in a fixed order.
+  var CHARTS = [
+    { id: "c-route", src: data.series.by_route, order: ["/info", "/healthz", "/readyz", "/", "unmatched", "/error"],
+      names: { unmatched: "unknown path (404)" }, fmt: function (v) { return v.toFixed(2) + " req/s"; }, axis: function (v) { return v + ""; } },
+    { id: "c-status", src: data.series.by_status, order: ["200", "404", "500"],
+      fmt: function (v) { return v.toFixed(2) + " req/s"; }, axis: function (v) { return v + ""; }, direct: true },
+    { id: "c-latency", src: data.series.latency_ms, order: ["p50", "p95", "p99"],
+      fmt: function (v) { return v.toFixed(2) + " ms"; }, axis: function (v) { return v + " ms"; }, direct: true },
+    { id: "c-error", src: { "5xx share": data.series.error_pct }, order: ["5xx share"],
+      fmt: function (v) { return v.toFixed(1) + "%"; }, axis: function (v) { return v + "%"; } }
+  ];
+
+  CHARTS.forEach(function (c) {
+    c.series = c.order.filter(function (k) { return c.src[k]; }).map(function (k, i) {
+      return { key: k, name: (c.names && c.names[k]) || k, color: PALETTE[i], values: c.src[k] };
+    });
+    var fig = document.getElementById(c.id);
+    c.host = fig.querySelector(".plot");
+    c.host.tabIndex = 0;
+    c.idx = null;
+
+    if (c.series.length > 1) {
+      var ul = document.createElement("ul");
+      ul.className = "legend";
+      c.series.forEach(function (s) {
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="sw"></span>';
+        li.firstChild.style.background = s.color;
+        li.appendChild(document.createTextNode(s.name));
+        ul.appendChild(li);
+      });
+      fig.appendChild(ul);
+    }
+
+    var det = document.createElement("details");
+    var rows = "";
+    for (var i = 0; i < N; i++) {
+      rows += "<tr><td>" + clock(i) + "</td>" + c.series.map(function (s) {
+        var v = s.values[i];
+        return "<td>" + (v == null ? "–" : c.fmt(v)) + "</td>";
+      }).join("") + "</tr>";
+    }
+    det.innerHTML = "<summary>Show data table</summary><div class=\"table-scroll\"><table><thead><tr><th scope=\"col\">Time</th>" +
+      c.series.map(function (s) { return "<th scope=\"col\">" + s.name + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+    fig.appendChild(det);
+
+    c.host.addEventListener("pointermove", function (e) {
+      var r = c.host.getBoundingClientRect();
+      var x = e.clientX - r.left;
+      c.idx = Math.max(0, Math.min(N - 1, Math.round((x - c.m.l) / c.pw * (N - 1))));
+      hover(c);
+    });
+    c.host.addEventListener("pointerleave", function () { c.idx = null; hover(c); });
+    c.host.addEventListener("blur", function () { c.idx = null; hover(c); });
+    c.host.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        var d = e.key === "ArrowRight" ? 1 : -1;
+        c.idx = c.idx == null ? (d > 0 ? 0 : N - 1) : Math.max(0, Math.min(N - 1, c.idx + d));
+        hover(c);
+      } else if (e.key === "Escape") { c.idx = null; hover(c); }
+    });
+    if (window.ResizeObserver) new ResizeObserver(function () { draw(c); }).observe(c.host);
+    draw(c);
+  });
+
+  function draw(c) {
+    var W = Math.max(280, Math.round(c.host.clientWidth)), H = 220;
+    var m = c.m = { l: 48, r: c.direct ? 86 : 12, t: 10, b: 26 };
+    c.pw = W - m.l - m.r;
+    var ph = H - m.t - m.b;
+    var max = 0;
+    c.series.forEach(function (s) { s.values.forEach(function (v) { if (v != null && v > max) max = v; }); });
+    var yMax = niceMax(max);
+    c.x = function (i) { return m.l + i / (N - 1) * c.pw; };
+    c.y = function (v) { return m.t + ph - v / yMax * ph; };
+
+    c.host.textContent = "";
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img",
+      "aria-label": document.querySelector("#" + c.id + " h3").textContent + ", " + c.series.length + " series over " + clock(N - 1) + " minutes. Use the data table for exact values." }, c.host);
+
+    for (var t = 0; t <= 4; t++) {
+      var v = yMax / 4 * t, y = c.y(v);
+      el("line", { x1: m.l, x2: m.l + c.pw, y1: y, y2: y, stroke: LINE, "stroke-width": 1 }, svg);
+      var lab = el("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", fill: MUTED }, svg);
+      lab.textContent = c.axis(+v.toFixed(2));
+    }
+    var every = c.pw < 360 ? 12 : 6; // label every 2 or 1 minutes
+    for (var i = 0; i < N; i += every) {
+      var tx = el("text", { x: c.x(i), y: H - 6, "text-anchor": "middle", fill: MUTED }, svg);
+      tx.textContent = clock(i);
+    }
+
+    c.series.forEach(function (s) {
+      var d = "", pen = false;
+      s.values.forEach(function (v, i) {
+        if (v == null) { pen = false; return; }
+        d += (pen ? "L" : "M") + c.x(i).toFixed(1) + " " + c.y(v).toFixed(1);
+        pen = true;
+      });
+      el("path", { d: d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    });
+
+    if (c.direct) {
+      // Label each line at its last point; nudge apart so labels never overlap.
+      var labels = c.series.map(function (s) {
+        var i = s.values.length - 1;
+        while (i > 0 && s.values[i] == null) i--;
+        return { s: s, x: c.x(i), y: c.y(s.values[i] || 0) };
+      }).sort(function (a, b) { return a.y - b.y; });
+      for (var k = 1; k < labels.length; k++) {
+        if (labels[k].y - labels[k - 1].y < 15) labels[k].y = labels[k - 1].y + 15;
+      }
+      var over = labels.length ? labels[labels.length - 1].y - (m.t + ph) : 0;
+      if (over > 0) labels.forEach(function (l) { l.y -= over; });
+      labels.forEach(function (l) {
+        el("line", { x1: l.x + 6, x2: l.x + 16, y1: l.y, y2: l.y, stroke: l.s.color, "stroke-width": 3, "stroke-linecap": "round" }, svg);
+        var tl = el("text", { x: l.x + 20, y: l.y + 4, fill: TEXT }, svg);
+        tl.textContent = l.s.name;
+      });
+    }
+
+    c.cross = el("line", { y1: m.t, y2: m.t + ph, stroke: MUTED, "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+    c.dots = c.series.map(function (s) {
+      return el("circle", { r: 4.5, fill: s.color, stroke: SURFACE, "stroke-width": 2, visibility: "hidden" }, svg);
+    });
+    c.tip = document.createElement("div");
+    c.tip.className = "tip";
+    c.tip.hidden = true;
+    c.host.appendChild(c.tip);
+    hover(c);
+  }
+
+  function hover(c) {
+    if (!c.tip) return;
+    var i = c.idx;
+    if (i == null) {
+      c.cross.setAttribute("visibility", "hidden");
+      c.dots.forEach(function (d) { d.setAttribute("visibility", "hidden"); });
+      c.tip.hidden = true;
+      return;
+    }
+    var x = c.x(i);
+    c.cross.setAttribute("x1", x); c.cross.setAttribute("x2", x);
+    c.cross.setAttribute("visibility", "visible");
+    var rows = [];
+    c.series.forEach(function (s, k) {
+      var v = s.values[i], d = c.dots[k];
+      if (v == null) { d.setAttribute("visibility", "hidden"); return; }
+      d.setAttribute("cx", x); d.setAttribute("cy", c.y(v)); d.setAttribute("visibility", "visible");
+      rows.push({ s: s, v: v });
+    });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    c.tip.innerHTML = "<b>" + clock(i) + " into the test</b>" + (rows.length ? rows.map(function (r) {
+      return '<div class="row"><span class="sw" style="background:' + r.s.color + '"></span><span>' + r.s.name + "</span><span>" + c.fmt(r.v) + "</span></div>";
+    }).join("") : "<div>No data yet</div>");
+    c.tip.hidden = false;
+    var tw = c.tip.offsetWidth, hw = c.host.clientWidth;
+    var left = x + 12 + tw > hw ? x - 12 - tw : x + 12;
+    c.tip.style.left = Math.max(0, left) + "px";
+  }
+})();
+  </script>
 </body>
 </html>
