@@ -20,7 +20,7 @@ services:
 
   # Monitoring stack. Start it with: docker compose --profile monitoring up --build
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     profiles: [monitoring]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
