@@ -39,7 +39,7 @@ services:
       - ops-demo
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     profiles: [monitoring]
     environment:
       # Local lab only: anonymous visitors get read-only access to dashboards.
